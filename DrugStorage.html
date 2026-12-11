@@ -18,17 +18,27 @@ header{height:58px;background:#fff;display:flex;align-items:center;justify-conte
 .searchbox span{font-size:20px;color:#8b98a8}.searchbox input{width:100%;border:0;outline:0;padding:17px 12px;font-size:18px;background:transparent}
 .toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:12px 2px 16px;color:var(--muted);font-size:13px}
 .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
-.drug{background:white;border:1px solid #edf0f3;border-radius:19px;min-height:112px;padding:15px 17px;display:grid;grid-template-columns:minmax(0,1fr) 96px 96px 28px;gap:8px;align-items:center;box-shadow:0 2px 5px #24324708}
-.code{font-size:11px;color:#96a1af;font-weight:700;margin-bottom:7px;letter-spacing:.3px}.name{font-size:18px;font-weight:700;overflow-wrap:anywhere}.slot{height:82px;border:1px solid var(--goldline);background:var(--gold);border-radius:14px;display:flex;flex-direction:column;justify-content:center;align-items:center}.slot small{font-size:11px;color:#a18b4c}.slot strong{font-size:20px;color:#805a23;margin-top:3px;overflow-wrap:anywhere;text-align:center}.slot.position{border-color:var(--orangeline);background:var(--orange)}.slot.position strong{font-size:23px;color:#914b2c}
+.drug{background:white;border:1px solid #edf0f3;border-radius:19px;min-height:112px;padding:15px 17px;display:grid;grid-template-columns:minmax(0,1fr) 92px minmax(124px,156px) 28px;gap:8px;align-items:center;box-shadow:0 2px 5px #24324708}
+.drug-info{min-width:0}
+.code{font-size:11px;color:#96a1af;font-weight:700;margin-bottom:7px;letter-spacing:.3px}
+.name{font-size:18px;font-weight:700;line-height:1.32;overflow-wrap:anywhere;word-break:break-word}
+.slot{min-height:84px;padding:8px 7px;border:1px solid var(--goldline);background:var(--gold);border-radius:14px;display:flex;flex-direction:column;justify-content:center;align-items:center;overflow:hidden;min-width:0}
+.slot small{font-size:11px;color:#a18b4c;flex-shrink:0}
+.slot strong{font-size:19px;color:#805a23;margin-top:3px;overflow-wrap:anywhere;word-break:break-word;text-align:center;line-height:1.25;max-width:100%}
+.slot.position{border-color:var(--orangeline);background:var(--orange)}
+.slot.position small{color:#a86c48}
+.slot.position .pos-single{font-size:20px;color:#914b2c;font-weight:800;line-height:1.24;margin-top:3px;text-align:center;overflow-wrap:anywhere;word-break:break-word;max-width:100%}
+.pos-list{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;margin-top:4px;width:100%}
+.pos-chip{background:#fff;border:1px solid #ecc699;color:#914b2c;border-radius:8px;padding:2px 6px;font-size:13px;font-weight:800;line-height:1.25;overflow-wrap:anywhere;word-break:break-word;text-align:center;max-width:100%}
 .iconbtn{border:0;background:transparent;color:#b6c1cc;font-size:20px;cursor:pointer}.iconbtn:hover{color:var(--blue)}
 .empty{background:white;border:1px dashed #d9e1e9;border-radius:18px;padding:45px 20px;text-align:center;color:#8b98a8;grid-column:1/-1}
 .panel{background:#fff;border:1px solid var(--line);border-radius:17px;padding:17px;margin:16px 0}.panel h3{margin:0 0 9px;font-size:16px}.hint{font-size:13px;color:#68788c;line-height:1.7}.hint b{color:#33445a}.importrow{display:grid;grid-template-columns:1fr 1fr;gap:14px}.importcard{border:1px solid var(--line);border-radius:15px;padding:15px;background:#fbfcfe}.importcard h3{display:flex;align-items:center;gap:8px}.importcard input{display:block;width:100%;margin:12px 0;padding:10px;background:white;border:1px solid var(--line);border-radius:9px}
 .notice{padding:11px 13px;border-radius:10px;background:#fff8e8;color:#80602a;font-size:13px;line-height:1.6;margin-top:12px}
 .status{font-size:12px;color:#78889b}.hidden{display:none!important}
-.modalback{position:fixed;inset:0;background:#16223577;display:none;align-items:center;justify-content:center;padding:18px;z-index:10}.modal{background:white;border-radius:18px;padding:20px;width:min(480px,100%);box-shadow:0 15px 50px #0002}.modal h2{margin:0 0 15px;font-size:19px}.field{margin:11px 0}.field label{display:block;font-size:13px;color:#65758a;margin-bottom:5px}.field input{width:100%;padding:11px;border:1px solid #dce4ec;border-radius:9px;font-size:15px}.modalfoot{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}
+.modalback{position:fixed;inset:0;background:#16223577;display:none;align-items:center;justify-content:center;padding:18px;z-index:10}.modal{background:white;border-radius:18px;padding:20px;width:min(480px,100%);box-shadow:0 15px 50px #0002}.modal h2{margin:0 0 15px;font-size:19px}.field{margin:11px 0}.field label{display:block;font-size:13px;color:#65758a;margin-bottom:5px}.field input,.field textarea{width:100%;padding:11px;border:1px solid #dce4ec;border-radius:9px;font-size:15px;font-family:inherit}.field textarea{min-height:76px;resize:vertical}.modalfoot{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}
 footer{color:#9aa5b2;text-align:center;font-size:12px;padding:24px 0}
-@media(max-width:850px){.grid{grid-template-columns:1fr}.drug{grid-template-columns:minmax(0,1fr) 82px 82px 24px;padding:12px}.slot{height:74px}.name{font-size:16px}}
-@media(max-width:520px){header{padding:0 12px}.wrap{padding:13px 10px 28px}.tab{padding:10px 14px}.drug{grid-template-columns:minmax(0,1fr) 68px 72px 22px;gap:5px}.slot{height:68px}.slot strong{font-size:17px}.slot.position strong{font-size:20px}.name{font-size:15px}.searchbox input{font-size:16px}}
+@media(max-width:850px){.grid{grid-template-columns:1fr}.drug{grid-template-columns:minmax(0,1fr) 78px minmax(108px,136px) 24px;padding:12px}.slot{min-height:74px}}
+@media(max-width:520px){header{padding:0 12px}.wrap{padding:13px 10px 28px}.tab{padding:10px 14px}.drug{grid-template-columns:minmax(0,1fr) 64px minmax(92px,116px) 22px;gap:5px}.slot{min-height:68px;padding:6px 5px}.searchbox input{font-size:16px}}
 </style>
 </head>
 <body>
@@ -41,7 +51,7 @@ footer{color:#9aa5b2;text-align:center;font-size:12px;padding:24px 0}
 
   <section class="panel" id="importPanel">
     <h3>📥 Excel 資料匯入</h3>
-    <div class="hint">請分別選擇藥局或藥庫的 Excel 檔案。<b>匯入後會「全部覆蓋目前選擇區域」的雲端資料並即時同步給所有人</b>，另一個區域不受影響。匯入前會先顯示筆數並再次確認。</div>
+    <div class="hint">請分別選擇藥局或藥庫的 Excel 檔案。<b>匯入後會「全部覆蓋目前選擇區域」的雲端資料並即時同步給所有人</b>，另一個區域不受影響。若同一藥品有多筆不同位號，系統會自動合併顯示所有儲位。</div>
     <div class="importrow" style="margin-top:13px">
       <div class="importcard"><h3>🏥 藥局資料</h3><div class="hint">請選擇藥局 Excel（.xlsx／.xls）</div><input type="file" id="pharmacyFile" accept=".xlsx,.xls,.csv"><button class="btn blue" onclick="importFile('pharmacy')">匯入藥局</button></div>
       <div class="importcard"><h3>🏬 藥庫資料</h3><div class="hint">請選擇藥庫 Excel（.xlsx／.xls）</div><input type="file" id="warehouseFile" accept=".xlsx,.xls,.csv"><button class="btn blue" onclick="importFile('warehouse')">匯入藥庫</button></div>
@@ -52,7 +62,7 @@ footer{color:#9aa5b2;text-align:center;font-size:12px;padding:24px 0}
   <footer>藥品儲位查詢系統 · 藥局與藥庫雲端同步管理</footer>
 </main>
 
-<div class="modalback" id="editBack"><div class="modal"><h2 id="modalTitle">編輯藥品資料</h2><div class="field"><label>藥品碼</label><input id="editCode"></div><div class="field"><label>聯標品名</label><input id="editName"></div><div class="field"><label>位號</label><input id="editPosition"></div><div class="modalfoot"><button class="btn outline" onclick="closeEdit()">取消</button><button class="btn blue" onclick="saveEdit()">儲存</button></div></div></div>
+<div class="modalback" id="editBack"><div class="modal"><h2 id="modalTitle">編輯藥品資料</h2><div class="field"><label>藥品碼</label><input id="editCode"></div><div class="field"><label>聯標品名</label><input id="editName"></div><div class="field"><label>位號（有多個儲位可用逗號、斜線或換行分隔）</label><textarea id="editPosition" placeholder="例如：A01, B12"></textarea></div><div class="modalfoot"><button class="btn outline" onclick="closeEdit()">取消</button><button class="btn blue" onclick="saveEdit()">儲存</button></div></div></div>
 
 <script>
 const STORAGE_KEY = 'drugLocationLookup_v1';
@@ -66,7 +76,11 @@ let cloudWriter = null;
 
 function loadLocalData() {
   try {
-    return JSON.parse(localStorage.getItem(STORAGE_KEY)) || { pharmacy: [], warehouse: [] };
+    const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY)) || { pharmacy: [], warehouse: [] };
+    return {
+      pharmacy: mergeDrugRows(parsed.pharmacy || []),
+      warehouse: mergeDrugRows(parsed.warehouse || [])
+    };
   } catch (e) {
     return { pharmacy: [], warehouse: [] };
   }
@@ -76,16 +90,52 @@ function saveLocalData() {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
 }
 
-function normalizeRows(raw) {
-  if (!Array.isArray(raw)) return [];
-  return raw
-    .filter(Boolean)
-    .map(d => ({
-      position: String(d.position ?? '').trim(),
-      code: String(d.code ?? '').trim(),
-      name: String(d.name ?? '').trim()
-    }))
-    .filter(d => d.code || d.name);
+function splitPositions(rawPos) {
+  const parts = Array.isArray(rawPos)
+    ? rawPos.flatMap(v => String(v ?? '').split(/[\n\r,，/／;；]+/))
+    : String(rawPos ?? '').split(/[\n\r,，/／;；]+/);
+  const out = [];
+  for (const p of parts) {
+    const clean = p.trim();
+    if (clean && !out.includes(clean)) out.push(clean);
+  }
+  return out;
+}
+
+function mergeDrugRows(rawList) {
+  if (!Array.isArray(rawList)) return [];
+  const merged = [];
+  const indexByKey = new Map();
+
+  for (const item of rawList) {
+    if (!item) continue;
+    const code = String(item.code ?? '').trim();
+    const name = String(item.name ?? '').trim();
+    if (!code && !name) continue;
+
+    const incomingPos = splitPositions(item.positions ?? item.position ?? '');
+    const key = code ? `code:${code.toLowerCase()}` : `name:${name.toLowerCase()}`;
+
+    if (indexByKey.has(key)) {
+      const existing = merged[indexByKey.get(key)];
+      if (!existing.code && code) existing.code = code;
+      if (!existing.name && name) existing.name = name;
+      for (const pos of incomingPos) {
+        if (!existing.positions.includes(pos)) existing.positions.push(pos);
+      }
+      existing.position = existing.positions.join(' / ');
+    } else {
+      const entry = {
+        code,
+        name,
+        positions: incomingPos,
+        position: incomingPos.join(' / ')
+      };
+      indexByKey.set(key, merged.length);
+      merged.push(entry);
+    }
+  }
+  return merged;
 }
 
 function setStatusText(text) {
@@ -94,7 +144,7 @@ function setStatusText(text) {
 }
 
 window.applyCloudAreaData = function(area, rawRows) {
-  data[area] = normalizeRows(rawRows);
+  data[area] = mergeDrugRows(rawRows);
   saveLocalData();
   render();
   const label = area === 'pharmacy' ? '藥局' : '藥庫';
@@ -106,7 +156,7 @@ window.registerCloudWriter = function(fn) {
 };
 
 async function saveAreaData(area, rows, metaText = '') {
-  const cleaned = normalizeRows(rows);
+  const cleaned = mergeDrugRows(rows);
   data[area] = cleaned;
   saveLocalData();
   render();
@@ -136,12 +186,74 @@ function switchArea(area) {
 
 document.getElementById('search').addEventListener('input', render);
 
+function renderPositionBox(d) {
+  const posList = splitPositions(d.positions ?? d.position ?? '');
+  if (!posList.length) {
+    return `<div class="slot position"><small>位號</small><div class="pos-single" data-autofit="1" data-max="20" data-min="12">無</div></div>`;
+  }
+  if (posList.length === 1) {
+    const len = posList[0].length;
+    const initSize = len <= 5 ? 20 : (len <= 8 ? 16 : (len <= 12 ? 14 : 12));
+    return `<div class="slot position"><small>位號</small><div class="pos-single" data-autofit="1" data-max="${initSize}" data-min="11">${esc(posList[0])}</div></div>`;
+  }
+  const chipInit = posList.length <= 2 ? 13 : 11;
+  const chips = posList.map(p => `<span class="pos-chip" data-autofit="1" data-max="${chipInit}" data-min="10">${esc(p)}</span>`).join('');
+  return `<div class="slot position"><small>位號 (${posList.length})</small><div class="pos-list">${chips}</div></div>`;
+}
+
+function fitAutoFontSizes() {
+  document.querySelectorAll('.name').forEach(el => {
+    const rawLen = (el.textContent || '').trim().length;
+    let size = baseFont;
+    if (rawLen > 45) size = Math.max(13, baseFont - 4);
+    else if (rawLen > 28) size = Math.max(14, baseFont - 2);
+    el.style.fontSize = size + 'px';
+  });
+
+  document.querySelectorAll('[data-autofit="1"]').forEach(el => {
+    const slot = el.closest('.slot');
+    const maxFont = Number(el.dataset.max || 18);
+    const minFont = Number(el.dataset.min || 11);
+    const len = (el.textContent || '').trim().length;
+
+    let size = maxFont;
+    if (len >= 13) size = Math.min(size, 12);
+    else if (len >= 9) size = Math.min(size, 13.5);
+    else if (len >= 6) size = Math.min(size, 15.5);
+
+    el.style.fontSize = size + 'px';
+
+    if (slot) {
+      const slotRect = slot.getBoundingClientRect();
+      const smallEl = slot.querySelector('small');
+      const smallHeight = smallEl ? smallEl.getBoundingClientRect().height : 14;
+      const availHeight = Math.max(24, slotRect.height - smallHeight - 18);
+      const availWidth = Math.max(40, slotRect.width - 14);
+
+      let guard = 0;
+      while (size > minFont && guard < 24) {
+        const rect = el.getBoundingClientRect();
+        const fitsHeight = el.scrollHeight <= availHeight + 1 && rect.height <= availHeight + 2;
+        const fitsWidth = el.scrollWidth <= availWidth + 1;
+        if (fitsHeight && fitsWidth) break;
+        size = Number((size - 0.5).toFixed(1));
+        el.style.fontSize = size + 'px';
+        guard++;
+      }
+    }
+  });
+}
+
 function render() {
   const q = document.getElementById('search').value.trim().toLocaleLowerCase();
   const list = data[currentArea] || [];
   const rows = list
     .map((d, i) => ({ ...d, _i: i }))
-    .filter(d => !q || [d.code, d.name, d.position].some(v => String(v || '').toLocaleLowerCase().includes(q)));
+    .filter(d => {
+      if (!q) return true;
+      const posText = splitPositions(d.positions ?? d.position ?? '').join(' ');
+      return [d.code, d.name, posText].some(v => String(v || '').toLocaleLowerCase().includes(q));
+    });
 
   document.getElementById('count').textContent = `${rows.length} 筆藥品` + (q ? `（篩選自 ${list.length} 筆）` : '');
   const root = document.getElementById('results');
@@ -153,17 +265,22 @@ function render() {
 
   root.innerHTML = rows.map(d => `
     <article class="drug">
-      <div>
+      <div class="drug-info">
         <div class="code">${esc(d.code)}</div>
         <div class="name">${esc(d.name)}</div>
       </div>
       <div class="slot"><small>區域</small><strong>${currentArea === 'pharmacy' ? '藥局' : '藥庫'}</strong></div>
-      <div class="slot position"><small>位號</small><strong>${esc(d.position || '無')}</strong></div>
+      ${renderPositionBox(d)}
       <button class="iconbtn" title="編輯" onclick="openEdit(${d._i})">✎</button>
     </article>
   `).join('');
-  document.querySelectorAll('.name').forEach(el => { el.style.fontSize = baseFont + 'px'; });
+
+  requestAnimationFrame(fitAutoFontSizes);
 }
+
+window.addEventListener('resize', () => {
+  requestAnimationFrame(fitAutoFontSizes);
+});
 
 function esc(v) {
   return String(v ?? '').replace(/[&<>"']/g, c => ({
@@ -201,7 +318,7 @@ function importFile(area) {
       if (ixName < 0) missing.push('聯標品名');
       if (missing.length) throw new Error('找不到必要欄位：' + missing.join('、') + '。請確認第一列欄位名稱。');
 
-      const imported = matrix.slice(1)
+      const rawRows = matrix.slice(1)
         .filter(r => r.some(v => String(v).trim() !== ''))
         .map(r => ({
           position: String(r[ixPos] ?? '').trim(),
@@ -210,22 +327,19 @@ function importFile(area) {
         }))
         .filter(d => d.code || d.name);
 
-      if (!imported.length) throw new Error('欄位讀取成功，但沒有可匯入的藥品資料。');
+      if (!rawRows.length) throw new Error('欄位讀取成功，但沒有可匯入的藥品資料。');
 
-      const duplicateCodes = imported.reduce((a, d) => {
-        if (d.code) a[d.code] = (a[d.code] || 0) + 1;
-        return a;
-      }, {});
-      const dupCount = Object.values(duplicateCodes).filter(n => n > 1).length;
+      const imported = mergeDrugRows(rawRows);
+      const multiCount = imported.filter(d => d.positions.length > 1).length;
       const label = area === 'pharmacy' ? '藥局' : '藥庫';
       const currentCount = (data[area] || []).length;
 
-      const msg = `準備匯入「${label}」：\n讀取到 ${imported.length} 筆資料${dupCount ? `\n其中有 ${dupCount} 個重複藥品碼` : ''}。\n\n這次匯入會完整取代「${label}」目前的 ${currentCount} 筆資料，並同步給所有使用者；${area === 'pharmacy' ? '藥庫' : '藥局'}資料不會變動。\n\n確定要覆蓋嗎？`;
+      const msg = `準備匯入「${label}」：\n原始 ${rawRows.length} 列，合併後共 ${imported.length} 筆藥品${multiCount ? `\n其中有 ${multiCount} 筆含多個儲位` : ''}。\n\n這次匯入會完整取代「${label}」目前的 ${currentCount} 筆資料，並同步給所有使用者；${area === 'pharmacy' ? '藥庫' : '藥局'}資料不會變動。\n\n確定要覆蓋嗎？`;
       if (!confirm(msg)) return;
 
       await saveAreaData(area, imported, `excel:${file.name}`);
       el.value = '';
-      alert(`${label}匯入完成並已同步！共 ${imported.length} 筆。`);
+      alert(`${label}匯入完成並已同步！共 ${imported.length} 筆藥品。`);
     } catch (err) {
       alert('匯入失敗：' + err.message);
     }
@@ -238,9 +352,10 @@ function openEdit(i) {
   editingIndex = i;
   const d = data[currentArea][i];
   if (!d) return;
+  const posList = splitPositions(d.positions ?? d.position ?? '');
   document.getElementById('editCode').value = d.code;
   document.getElementById('editName').value = d.name;
-  document.getElementById('editPosition').value = d.position;
+  document.getElementById('editPosition').value = posList.join(' / ');
   document.getElementById('editBack').style.display = 'flex';
 }
 
@@ -251,10 +366,12 @@ function closeEdit() {
 async function saveEdit() {
   if (editingIndex < 0 || !data[currentArea][editingIndex]) return;
   const updatedList = [...data[currentArea]];
+  const posList = splitPositions(document.getElementById('editPosition').value);
   updatedList[editingIndex] = {
     code: document.getElementById('editCode').value.trim(),
     name: document.getElementById('editName').value.trim(),
-    position: document.getElementById('editPosition').value.trim()
+    positions: posList,
+    position: posList.join(' / ')
   };
   closeEdit();
   await saveAreaData(currentArea, updatedList, 'inline-edit');
@@ -263,7 +380,7 @@ async function saveEdit() {
 function exportCurrent() {
   const rows = data[currentArea] || [];
   if (!rows.length) { alert('目前沒有資料可以匯出。'); return; }
-  const aoa = [['位號', '藥品碼', '聯標品名'], ...rows.map(d => [d.position, d.code, d.name])];
+  const aoa = [['位號', '藥品碼', '聯標品名'], ...rows.map(d => [splitPositions(d.positions ?? d.position ?? '').join(' / '), d.code, d.name])];
   const ws = XLSX.utils.aoa_to_sheet(aoa);
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, ws, currentArea === 'pharmacy' ? '藥局' : '藥庫');
@@ -272,7 +389,7 @@ function exportCurrent() {
 
 function changeFont(n) {
   baseFont = Math.max(14, Math.min(24, baseFont + n));
-  document.querySelectorAll('.name').forEach(el => { el.style.fontSize = baseFont + 'px'; });
+  fitAutoFontSizes();
 }
 
 render();
