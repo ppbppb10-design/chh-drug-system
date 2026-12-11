@@ -37,74 +37,279 @@ footer{color:#9aa5b2;text-align:center;font-size:12px;padding:24px 0}
   <div class="topline"><nav class="tabs"><button class="tab active" data-area="pharmacy" onclick="switchArea('pharmacy')">藥局</button><button class="tab" data-area="warehouse" onclick="switchArea('warehouse')">藥庫</button></nav><div class="actions"><button class="btn blue" onclick="document.getElementById('importPanel').scrollIntoView({behavior:'smooth'})">＋ 匯入 Excel</button></div></div>
   <div class="searchbox"><span>⌕</span><input id="search" placeholder="搜尋藥名、藥品碼或儲位..." autocomplete="off"></div>
   <div class="toolbar"><span id="areaTitle">目前查詢：藥局</span><span id="count">0 筆藥品</span></div>
-  <section id="results" class="grid"><div class="empty">尚無資料，請先匯入 Excel。</div></section>
+  <section id="results" class="grid"><div class="empty">正在載入雲端儲位資料...</div></section>
 
   <section class="panel" id="importPanel">
     <h3>📥 Excel 資料匯入</h3>
-    <div class="hint">請分別選擇藥局或藥庫的 Excel 檔案。<b>匯入後會「全部覆蓋目前選擇區域」的舊資料</b>，另一個區域不受影響。匯入前會先顯示筆數並再次確認。</div>
+    <div class="hint">請分別選擇藥局或藥庫的 Excel 檔案。<b>匯入後會「全部覆蓋目前選擇區域」的雲端資料並即時同步給所有人</b>，另一個區域不受影響。匯入前會先顯示筆數並再次確認。</div>
     <div class="importrow" style="margin-top:13px">
       <div class="importcard"><h3>🏥 藥局資料</h3><div class="hint">請選擇藥局 Excel（.xlsx／.xls）</div><input type="file" id="pharmacyFile" accept=".xlsx,.xls,.csv"><button class="btn blue" onclick="importFile('pharmacy')">匯入藥局</button></div>
       <div class="importcard"><h3>🏬 藥庫資料</h3><div class="hint">請選擇藥庫 Excel（.xlsx／.xls）</div><input type="file" id="warehouseFile" accept=".xlsx,.xls,.csv"><button class="btn blue" onclick="importFile('warehouse')">匯入藥庫</button></div>
     </div>
     <div class="notice"><b>Excel 欄位提示（第一列需為欄位名稱）：</b><br>必要欄位：<b>位號、藥品碼、聯標品名</b>。系統會依欄位名稱自動尋找，不要求欄位順序固定；其他欄位會忽略。若 Excel 欄名不同，請先將標題改成上述名稱。</div>
-    <div class="status" id="importStatus" style="margin-top:10px">資料目前儲存在此瀏覽器。尚未連接雲端資料庫。</div>
+    <div class="status" id="importStatus" style="margin-top:10px">正在連線至 Firebase Realtime Database...</div>
   </section>
-  <footer>藥品儲位查詢系統 · 藥局與藥庫資料分開管理</footer>
+  <footer>藥品儲位查詢系統 · 藥局與藥庫雲端同步管理</footer>
 </main>
 
 <div class="modalback" id="editBack"><div class="modal"><h2 id="modalTitle">編輯藥品資料</h2><div class="field"><label>藥品碼</label><input id="editCode"></div><div class="field"><label>聯標品名</label><input id="editName"></div><div class="field"><label>位號</label><input id="editPosition"></div><div class="modalfoot"><button class="btn outline" onclick="closeEdit()">取消</button><button class="btn blue" onclick="saveEdit()">儲存</button></div></div></div>
-<script>
-const STORAGE_KEY='drugLocationLookup_v1';
-let data=loadData(), currentArea='pharmacy', editingIndex=-1, baseFont=18;
-function loadData(){try{return JSON.parse(localStorage.getItem(STORAGE_KEY))||{pharmacy:[],warehouse:[]}}catch(e){return {pharmacy:[],warehouse:[]}}}
-function persist(){localStorage.setItem(STORAGE_KEY,JSON.stringify(data));}
-function switchArea(area){currentArea=area;document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.area===area));document.getElementById('areaTitle').textContent='目前查詢：'+(area==='pharmacy'?'藥局':'藥庫');document.getElementById('search').value='';render();}
-document.getElementById('search').addEventListener('input',render);
-function render(){
- const q=document.getElementById('search').value.trim().toLocaleLowerCase();
- const rows=data[currentArea].map((d,i)=>({...d,_i:i})).filter(d=>!q||[d.code,d.name,d.position].some(v=>String(v||'').toLocaleLowerCase().includes(q)));
- document.getElementById('count').textContent=`${rows.length} 筆藥品`+(q?`（篩選自 ${data[currentArea].length} 筆）`:'');
- const root=document.getElementById('results');
- if(!rows.length){root.innerHTML=`<div class="empty">${data[currentArea].length?'找不到符合的藥品。':'尚無資料，請先匯入 Excel。'}</div>`;return;}
- root.innerHTML=rows.map(d=>`<article class="drug"><div><div class="code">${esc(d.code)}</div><div class="name">${esc(d.name)}</div></div><div class="slot"><small>區域</small><strong>${currentArea==='pharmacy'?'藥局':'藥庫'}</strong></div><div class="slot position"><small>位號</small><strong>${esc(d.position||'無')}</strong></div><button class="iconbtn" title="編輯" onclick="openEdit(${d._i})">✎</button></article>`).join('');
+
+<script type="module">
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
+import { getDatabase, ref, set, onValue } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js';
+
+const firebaseConfig = {
+  apiKey: "AIzaSyAodw0pIkfOUKcWb8hVHLie_QvG0blRN48",
+  authDomain: "drug--arrive.firebaseapp.com",
+  databaseURL: "https://drug--arrive-default-rtdb.firebaseio.com",
+  projectId: "drug--arrive",
+  storageBucket: "drug--arrive.appspot.com",
+  messagingSenderId: "215426668369",
+  appId: "1:215426668369:web:eaa94e83974fcec391a570"
+};
+
+const STORAGE_KEY = 'drugLocationLookup_v1';
+const DB_PATH = 'drugLocationLookup';
+
+let data = loadLocalData();
+let currentArea = 'pharmacy';
+let editingIndex = -1;
+let baseFont = 18;
+let db = null;
+let cloudReady = false;
+
+function loadLocalData() {
+  try {
+    return JSON.parse(localStorage.getItem(STORAGE_KEY)) || { pharmacy: [], warehouse: [] };
+  } catch (e) {
+    return { pharmacy: [], warehouse: [] };
+  }
 }
-function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
-function norm(s){return String(s??'').replace(/[\s\u3000_*（）()]/g,'').toLowerCase();}
-function importFile(area){
- const el=document.getElementById(area==='pharmacy'?'pharmacyFile':'warehouseFile'), file=el.files[0];
- if(!file){alert('請先選擇 Excel 檔案。');return;}
- if(typeof XLSX==='undefined'){alert('Excel 讀取程式載入失敗，請確認網路連線後重新整理。');return;}
- const reader=new FileReader();
- reader.onload=e=>{
-  try{
-   const wb=XLSX.read(e.target.result,{type:'array'}), ws=wb.Sheets[wb.SheetNames[0]];
-   const matrix=XLSX.utils.sheet_to_json(ws,{header:1,defval:'',raw:false});
-   if(!matrix.length)throw new Error('工作表沒有資料。');
-   const headers=matrix[0].map(norm);
-   const find=(names)=>headers.findIndex(h=>names.includes(h));
-   const ixPos=find(['位號','儲位','位置','儲存位置']),ixCode=find(['藥品碼','藥碼','藥品代碼','品項代碼']),ixName=find(['聯標品名','聯標名稱','藥品名稱','品名']);
-   const missing=[];if(ixPos<0)missing.push('位號');if(ixCode<0)missing.push('藥品碼');if(ixName<0)missing.push('聯標品名');
-   if(missing.length)throw new Error('找不到必要欄位：'+missing.join('、')+'。請確認第一列欄位名稱。');
-   const imported=matrix.slice(1).filter(r=>r.some(v=>String(v).trim()!=='')).map(r=>({position:String(r[ixPos]??'').trim(),code:String(r[ixCode]??'').trim(),name:String(r[ixName]??'').trim()})).filter(d=>d.code||d.name);
-   if(!imported.length)throw new Error('欄位讀取成功，但沒有可匯入的藥品資料。');
-   const duplicateCodes=imported.reduce((a,d)=>{a[d.code]=(a[d.code]||0)+1;return a},{});
-   const dupCount=Object.values(duplicateCodes).filter(n=>n>1).length;
-   const label=area==='pharmacy'?'藥局':'藥庫';
-   const msg=`準備匯入「${label}」：\n讀取到 ${imported.length} 筆資料${dupCount?`\n其中有 ${dupCount} 個重複藥品碼`:''}。\n\n依照設定，這次匯入會完整取代「${label}」目前的 ${data[area].length} 筆資料；${area==='pharmacy'?'藥庫':'藥局'}資料不會變動。\n\n確定要覆蓋嗎？`;
-   if(!confirm(msg))return;
-   data[area]=imported;persist();render();
-   document.getElementById('importStatus').textContent=`${label}匯入完成：${imported.length} 筆。最後更新：${new Date().toLocaleString('zh-TW')}`;
-   alert(`${label}匯入完成！共 ${imported.length} 筆。`);
-  }catch(err){alert('匯入失敗：'+err.message);}
- };
- reader.readAsArrayBuffer(file);
+
+function saveLocalData() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
 }
-function openEdit(i){editingIndex=i;const d=data[currentArea][i];document.getElementById('editCode').value=d.code;document.getElementById('editName').value=d.name;document.getElementById('editPosition').value=d.position;document.getElementById('editBack').style.display='flex';}
-function closeEdit(){document.getElementById('editBack').style.display='none';}
-function saveEdit(){if(editingIndex<0)return;data[currentArea][editingIndex]={code:document.getElementById('editCode').value.trim(),name:document.getElementById('editName').value.trim(),position:document.getElementById('editPosition').value.trim()};persist();closeEdit();render();}
-function exportCurrent(){const rows=data[currentArea];if(!rows.length){alert('目前沒有資料可以匯出。');return;}const aoa=[['位號','藥品碼','聯標品名'],...rows.map(d=>[d.position,d.code,d.name])];const ws=XLSX.utils.aoa_to_sheet(aoa),wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,currentArea==='pharmacy'?'藥局':'藥庫');XLSX.writeFile(wb,`${currentArea==='pharmacy'?'藥局':'藥庫'}_儲位資料.xlsx`);}
-function changeFont(n){baseFont=Math.max(14,Math.min(24,baseFont+n));document.querySelectorAll('.name').forEach(el=>el.style.fontSize=baseFont+'px');}
+
+function normalizeRows(raw) {
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .filter(Boolean)
+    .map(d => ({
+      position: String(d.position ?? '').trim(),
+      code: String(d.code ?? '').trim(),
+      name: String(d.name ?? '').trim()
+    }))
+    .filter(d => d.code || d.name);
+}
+
+function setStatusText(text) {
+  const el = document.getElementById('importStatus');
+  if (el) el.textContent = text;
+}
+
+function initFirebase() {
+  try {
+    const app = initializeApp(firebaseConfig);
+    db = getDatabase(app);
+
+    ['pharmacy', 'warehouse'].forEach(area => {
+      const areaRef = ref(db, `${DB_PATH}/${area}`);
+      onValue(areaRef, snap => {
+        cloudReady = true;
+        const rows = normalizeRows(snap.val());
+        data[area] = rows;
+        saveLocalData();
+        render();
+        const label = area === 'pharmacy' ? '藥局' : '藥庫';
+        setStatusText(`已連線 Firebase 雲端同步（${label} ${rows.length} 筆）。最後同步：${new Date().toLocaleString('zh-TW')}`);
+      }, err => {
+        setStatusText('Firebase 同步讀取失敗：' + err.message);
+      });
+    });
+  } catch (err) {
+    setStatusText('Firebase 初始化失敗：' + err.message);
+  }
+}
+
+async function saveAreaData(area, rows, metaText = '') {
+  const cleaned = normalizeRows(rows);
+  data[area] = cleaned;
+  saveLocalData();
+  render();
+
+  if (!db) {
+    setStatusText(`已更新本機資料（${area === 'pharmacy' ? '藥局' : '藥庫'} ${cleaned.length} 筆），尚未設定 Firebase 雲端連線。`);
+    return;
+  }
+
+  try {
+    await set(ref(db, `${DB_PATH}/${area}`), cleaned);
+    await set(ref(db, `${DB_PATH}/meta/${area}`), {
+      count: cleaned.length,
+      updatedAt: new Date().toISOString(),
+      note: metaText || 'update'
+    });
+    const label = area === 'pharmacy' ? '藥局' : '藥庫';
+    setStatusText(`${label}已同步至雲端（共 ${cleaned.length} 筆）。最後更新：${new Date().toLocaleString('zh-TW')}`);
+  } catch (err) {
+    alert('寫入 Firebase 失敗：' + err.message);
+    setStatusText('雲端寫入失敗：' + err.message);
+  }
+}
+
+window.switchArea = function(area) {
+  currentArea = area;
+  document.querySelectorAll('.tab').forEach(b => b.classList.toggle('active', b.dataset.area === area));
+  document.getElementById('areaTitle').textContent = '目前查詢：' + (area === 'pharmacy' ? '藥局' : '藥庫');
+  document.getElementById('search').value = '';
+  render();
+};
+
+document.getElementById('search').addEventListener('input', render);
+
+window.render = function() {
+  const q = document.getElementById('search').value.trim().toLocaleLowerCase();
+  const list = data[currentArea] || [];
+  const rows = list
+    .map((d, i) => ({ ...d, _i: i }))
+    .filter(d => !q || [d.code, d.name, d.position].some(v => String(v || '').toLocaleLowerCase().includes(q)));
+
+  document.getElementById('count').textContent = `${rows.length} 筆藥品` + (q ? `（篩選自 ${list.length} 筆）` : '');
+  const root = document.getElementById('results');
+
+  if (!rows.length) {
+    const emptyMsg = list.length
+      ? '找不到符合的藥品。'
+      : (cloudReady ? '雲端尚無此區域資料，請先匯入 Excel。' : '尚無資料，請先匯入 Excel 或確認 Firebase 設定。');
+    root.innerHTML = `<div class="empty">${emptyMsg}</div>`;
+    return;
+  }
+
+  root.innerHTML = rows.map(d => `
+    <article class="drug">
+      <div>
+        <div class="code">${esc(d.code)}</div>
+        <div class="name">${esc(d.name)}</div>
+      </div>
+      <div class="slot"><small>區域</small><strong>${currentArea === 'pharmacy' ? '藥局' : '藥庫'}</strong></div>
+      <div class="slot position"><small>位號</small><strong>${esc(d.position || '無')}</strong></div>
+      <button class="iconbtn" title="編輯" onclick="openEdit(${d._i})">✎</button>
+    </article>
+  `).join('');
+  document.querySelectorAll('.name').forEach(el => { el.style.fontSize = baseFont + 'px'; });
+};
+
+function esc(v) {
+  return String(v ?? '').replace(/[&<>"']/g, c => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  }[c]));
+}
+
+function norm(s) {
+  return String(s ?? '').replace(/[\s\u3000_*（）()]/g, '').toLowerCase();
+}
+
+window.importFile = function(area) {
+  const el = document.getElementById(area === 'pharmacy' ? 'pharmacyFile' : 'warehouseFile');
+  const file = el.files[0];
+  if (!file) { alert('請先選擇 Excel 檔案。'); return; }
+  if (typeof XLSX === 'undefined') { alert('Excel 讀取程式載入失敗，請確認網路連線後重新整理。'); return; }
+
+  const reader = new FileReader();
+  reader.onload = async e => {
+    try {
+      const wb = XLSX.read(e.target.result, { type: 'array' });
+      const ws = wb.Sheets[wb.SheetNames[0]];
+      const matrix = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '', raw: false });
+      if (!matrix.length) throw new Error('工作表沒有資料。');
+
+      const headers = matrix[0].map(norm);
+      const find = names => headers.findIndex(h => names.includes(h));
+      const ixPos = find(['位號', '儲位', '位置', '儲存位置']);
+      const ixCode = find(['藥品碼', '藥碼', '藥品代碼', '品項代碼']);
+      const ixName = find(['聯標品名', '聯標名稱', '藥品名稱', '品名']);
+
+      const missing = [];
+      if (ixPos < 0) missing.push('位號');
+      if (ixCode < 0) missing.push('藥品碼');
+      if (ixName < 0) missing.push('聯標品名');
+      if (missing.length) throw new Error('找不到必要欄位：' + missing.join('、') + '。請確認第一列欄位名稱。');
+
+      const imported = matrix.slice(1)
+        .filter(r => r.some(v => String(v).trim() !== ''))
+        .map(r => ({
+          position: String(r[ixPos] ?? '').trim(),
+          code: String(r[ixCode] ?? '').trim(),
+          name: String(r[ixName] ?? '').trim()
+        }))
+        .filter(d => d.code || d.name);
+
+      if (!imported.length) throw new Error('欄位讀取成功，但沒有可匯入的藥品資料。');
+
+      const duplicateCodes = imported.reduce((a, d) => {
+        if (d.code) a[d.code] = (a[d.code] || 0) + 1;
+        return a;
+      }, {});
+      const dupCount = Object.values(duplicateCodes).filter(n => n > 1).length;
+      const label = area === 'pharmacy' ? '藥局' : '藥庫';
+      const currentCount = (data[area] || []).length;
+
+      const msg = `準備匯入「${label}」：\n讀取到 ${imported.length} 筆資料${dupCount ? `\n其中有 ${dupCount} 個重複藥品碼` : ''}。\n\n這次匯入會完整取代「${label}」目前的 ${currentCount} 筆資料，並同步給所有使用者；${area === 'pharmacy' ? '藥庫' : '藥局'}資料不會變動。\n\n確定要覆蓋嗎？`;
+      if (!confirm(msg)) return;
+
+      await saveAreaData(area, imported, `excel:${file.name}`);
+      el.value = '';
+      alert(`${label}匯入完成並已同步！共 ${imported.length} 筆。`);
+    } catch (err) {
+      alert('匯入失敗：' + err.message);
+    }
+  };
+  reader.readAsArrayBuffer(file);
+};
+
+window.openEdit = function(i) {
+  editingIndex = i;
+  const d = data[currentArea][i];
+  if (!d) return;
+  document.getElementById('editCode').value = d.code;
+  document.getElementById('editName').value = d.name;
+  document.getElementById('editPosition').value = d.position;
+  document.getElementById('editBack').style.display = 'flex';
+};
+
+window.closeEdit = function() {
+  document.getElementById('editBack').style.display = 'none';
+};
+
+window.saveEdit = async function() {
+  if (editingIndex < 0 || !data[currentArea][editingIndex]) return;
+  const updatedList = [...data[currentArea]];
+  updatedList[editingIndex] = {
+    code: document.getElementById('editCode').value.trim(),
+    name: document.getElementById('editName').value.trim(),
+    position: document.getElementById('editPosition').value.trim()
+  };
+  closeEdit();
+  await saveAreaData(currentArea, updatedList, 'inline-edit');
+};
+
+window.exportCurrent = function() {
+  const rows = data[currentArea] || [];
+  if (!rows.length) { alert('目前沒有資料可以匯出。'); return; }
+  const aoa = [['位號', '藥品碼', '聯標品名'], ...rows.map(d => [d.position, d.code, d.name])];
+  const ws = XLSX.utils.aoa_to_sheet(aoa);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, currentArea === 'pharmacy' ? '藥局' : '藥庫');
+  XLSX.writeFile(wb, `${currentArea === 'pharmacy' ? '藥局' : '藥庫'}_儲位資料.xlsx`);
+};
+
+window.changeFont = function(n) {
+  baseFont = Math.max(14, Math.min(24, baseFont + n));
+  document.querySelectorAll('.name').forEach(el => { el.style.fontSize = baseFont + 'px'; });
+};
+
 render();
+initFirebase();
 </script>
 </body>
 </html>
