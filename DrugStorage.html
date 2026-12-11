@@ -37,7 +37,7 @@ footer{color:#9aa5b2;text-align:center;font-size:12px;padding:24px 0}
   <div class="topline"><nav class="tabs"><button class="tab active" data-area="pharmacy" onclick="switchArea('pharmacy')">藥局</button><button class="tab" data-area="warehouse" onclick="switchArea('warehouse')">藥庫</button></nav><div class="actions"><button class="btn blue" onclick="document.getElementById('importPanel').scrollIntoView({behavior:'smooth'})">＋ 匯入 Excel</button></div></div>
   <div class="searchbox"><span>⌕</span><input id="search" placeholder="搜尋藥名、藥品碼或儲位..." autocomplete="off"></div>
   <div class="toolbar"><span id="areaTitle">目前查詢：藥局</span><span id="count">0 筆藥品</span></div>
-  <section id="results" class="grid"><div class="empty">正在載入雲端儲位資料...</div></section>
+  <section id="results" class="grid"><div class="empty">尚無資料，請先匯入 Excel。</div></section>
 
   <section class="panel" id="importPanel">
     <h3>📥 Excel 資料匯入</h3>
@@ -54,20 +54,7 @@ footer{color:#9aa5b2;text-align:center;font-size:12px;padding:24px 0}
 
 <div class="modalback" id="editBack"><div class="modal"><h2 id="modalTitle">編輯藥品資料</h2><div class="field"><label>藥品碼</label><input id="editCode"></div><div class="field"><label>聯標品名</label><input id="editName"></div><div class="field"><label>位號</label><input id="editPosition"></div><div class="modalfoot"><button class="btn outline" onclick="closeEdit()">取消</button><button class="btn blue" onclick="saveEdit()">儲存</button></div></div></div>
 
-<script type="module">
-import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
-import { getDatabase, ref, set, onValue } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js';
-
-const firebaseConfig = {
-  apiKey: "AIzaSyAodw0pIkfOUKcWb8hVHLie_QvG0blRN48",
-  authDomain: "drug--arrive.firebaseapp.com",
-  databaseURL: "https://drug--arrive-default-rtdb.firebaseio.com",
-  projectId: "drug--arrive",
-  storageBucket: "drug--arrive.appspot.com",
-  messagingSenderId: "215426668369",
-  appId: "1:215426668369:web:eaa94e83974fcec391a570"
-};
-
+<script>
 const STORAGE_KEY = 'drugLocationLookup_v1';
 const DB_PATH = 'drugLocationLookup';
 
@@ -75,8 +62,7 @@ let data = loadLocalData();
 let currentArea = 'pharmacy';
 let editingIndex = -1;
 let baseFont = 18;
-let db = null;
-let cloudReady = false;
+let cloudWriter = null;
 
 function loadLocalData() {
   try {
@@ -107,29 +93,17 @@ function setStatusText(text) {
   if (el) el.textContent = text;
 }
 
-function initFirebase() {
-  try {
-    const app = initializeApp(firebaseConfig);
-    db = getDatabase(app);
+window.applyCloudAreaData = function(area, rawRows) {
+  data[area] = normalizeRows(rawRows);
+  saveLocalData();
+  render();
+  const label = area === 'pharmacy' ? '藥局' : '藥庫';
+  setStatusText(`已連線 Firebase 雲端同步（${label} ${data[area].length} 筆）。最後同步：${new Date().toLocaleString('zh-TW')}`);
+};
 
-    ['pharmacy', 'warehouse'].forEach(area => {
-      const areaRef = ref(db, `${DB_PATH}/${area}`);
-      onValue(areaRef, snap => {
-        cloudReady = true;
-        const rows = normalizeRows(snap.val());
-        data[area] = rows;
-        saveLocalData();
-        render();
-        const label = area === 'pharmacy' ? '藥局' : '藥庫';
-        setStatusText(`已連線 Firebase 雲端同步（${label} ${rows.length} 筆）。最後同步：${new Date().toLocaleString('zh-TW')}`);
-      }, err => {
-        setStatusText('Firebase 同步讀取失敗：' + err.message);
-      });
-    });
-  } catch (err) {
-    setStatusText('Firebase 初始化失敗：' + err.message);
-  }
-}
+window.registerCloudWriter = function(fn) {
+  cloudWriter = fn;
+};
 
 async function saveAreaData(area, rows, metaText = '') {
   const cleaned = normalizeRows(rows);
@@ -137,37 +111,32 @@ async function saveAreaData(area, rows, metaText = '') {
   saveLocalData();
   render();
 
-  if (!db) {
-    setStatusText(`已更新本機資料（${area === 'pharmacy' ? '藥局' : '藥庫'} ${cleaned.length} 筆），尚未設定 Firebase 雲端連線。`);
+  const label = area === 'pharmacy' ? '藥局' : '藥庫';
+  if (!cloudWriter) {
+    setStatusText(`已更新本機資料（${label} ${cleaned.length} 筆）；Firebase 尚未完成連線。`);
     return;
   }
 
   try {
-    await set(ref(db, `${DB_PATH}/${area}`), cleaned);
-    await set(ref(db, `${DB_PATH}/meta/${area}`), {
-      count: cleaned.length,
-      updatedAt: new Date().toISOString(),
-      note: metaText || 'update'
-    });
-    const label = area === 'pharmacy' ? '藥局' : '藥庫';
+    await cloudWriter(area, cleaned, metaText);
     setStatusText(`${label}已同步至雲端（共 ${cleaned.length} 筆）。最後更新：${new Date().toLocaleString('zh-TW')}`);
   } catch (err) {
-    alert('寫入 Firebase 失敗：' + err.message);
-    setStatusText('雲端寫入失敗：' + err.message);
+    alert('寫入 Firebase 失敗：' + (err?.message || err));
+    setStatusText('雲端寫入失敗：' + (err?.message || err));
   }
 }
 
-window.switchArea = function(area) {
+function switchArea(area) {
   currentArea = area;
   document.querySelectorAll('.tab').forEach(b => b.classList.toggle('active', b.dataset.area === area));
   document.getElementById('areaTitle').textContent = '目前查詢：' + (area === 'pharmacy' ? '藥局' : '藥庫');
   document.getElementById('search').value = '';
   render();
-};
+}
 
 document.getElementById('search').addEventListener('input', render);
 
-window.render = function() {
+function render() {
   const q = document.getElementById('search').value.trim().toLocaleLowerCase();
   const list = data[currentArea] || [];
   const rows = list
@@ -178,10 +147,7 @@ window.render = function() {
   const root = document.getElementById('results');
 
   if (!rows.length) {
-    const emptyMsg = list.length
-      ? '找不到符合的藥品。'
-      : (cloudReady ? '雲端尚無此區域資料，請先匯入 Excel。' : '尚無資料，請先匯入 Excel 或確認 Firebase 設定。');
-    root.innerHTML = `<div class="empty">${emptyMsg}</div>`;
+    root.innerHTML = `<div class="empty">${list.length ? '找不到符合的藥品。' : '尚無資料，請先匯入 Excel。'}</div>`;
     return;
   }
 
@@ -197,7 +163,7 @@ window.render = function() {
     </article>
   `).join('');
   document.querySelectorAll('.name').forEach(el => { el.style.fontSize = baseFont + 'px'; });
-};
+}
 
 function esc(v) {
   return String(v ?? '').replace(/[&<>"']/g, c => ({
@@ -209,9 +175,9 @@ function norm(s) {
   return String(s ?? '').replace(/[\s\u3000_*（）()]/g, '').toLowerCase();
 }
 
-window.importFile = function(area) {
+function importFile(area) {
   const el = document.getElementById(area === 'pharmacy' ? 'pharmacyFile' : 'warehouseFile');
-  const file = el.files[0];
+  const file = el && el.files ? el.files[0] : null;
   if (!file) { alert('請先選擇 Excel 檔案。'); return; }
   if (typeof XLSX === 'undefined') { alert('Excel 讀取程式載入失敗，請確認網路連線後重新整理。'); return; }
 
@@ -264,10 +230,11 @@ window.importFile = function(area) {
       alert('匯入失敗：' + err.message);
     }
   };
+  reader.onerror = () => alert('讀取檔案失敗，請重新選擇檔案。');
   reader.readAsArrayBuffer(file);
-};
+}
 
-window.openEdit = function(i) {
+function openEdit(i) {
   editingIndex = i;
   const d = data[currentArea][i];
   if (!d) return;
@@ -275,13 +242,13 @@ window.openEdit = function(i) {
   document.getElementById('editName').value = d.name;
   document.getElementById('editPosition').value = d.position;
   document.getElementById('editBack').style.display = 'flex';
-};
+}
 
-window.closeEdit = function() {
+function closeEdit() {
   document.getElementById('editBack').style.display = 'none';
-};
+}
 
-window.saveEdit = async function() {
+async function saveEdit() {
   if (editingIndex < 0 || !data[currentArea][editingIndex]) return;
   const updatedList = [...data[currentArea]];
   updatedList[editingIndex] = {
@@ -291,9 +258,9 @@ window.saveEdit = async function() {
   };
   closeEdit();
   await saveAreaData(currentArea, updatedList, 'inline-edit');
-};
+}
 
-window.exportCurrent = function() {
+function exportCurrent() {
   const rows = data[currentArea] || [];
   if (!rows.length) { alert('目前沒有資料可以匯出。'); return; }
   const aoa = [['位號', '藥品碼', '聯標品名'], ...rows.map(d => [d.position, d.code, d.name])];
@@ -301,15 +268,55 @@ window.exportCurrent = function() {
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, ws, currentArea === 'pharmacy' ? '藥局' : '藥庫');
   XLSX.writeFile(wb, `${currentArea === 'pharmacy' ? '藥局' : '藥庫'}_儲位資料.xlsx`);
-};
+}
 
-window.changeFont = function(n) {
+function changeFont(n) {
   baseFont = Math.max(14, Math.min(24, baseFont + n));
   document.querySelectorAll('.name').forEach(el => { el.style.fontSize = baseFont + 'px'; });
-};
+}
 
 render();
-initFirebase();
+</script>
+
+<script type="module">
+import { initializeApp, getApps } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
+import { getDatabase, ref, set, onValue } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js';
+
+const firebaseConfig = {
+  apiKey: "AIzaSyAodw0pIkfOUKcWb8hVHLie_QvG0blRN48",
+  authDomain: "drug--arrive.firebaseapp.com",
+  databaseURL: "https://drug--arrive-default-rtdb.firebaseio.com",
+  projectId: "drug--arrive",
+  storageBucket: "drug--arrive.appspot.com",
+  messagingSenderId: "215426668369",
+  appId: "1:215426668369:web:eaa94e83974fcec391a570"
+};
+
+try {
+  const app = getApps().length ? getApps()[0] : initializeApp(firebaseConfig);
+  const db = getDatabase(app);
+
+  window.registerCloudWriter(async (area, cleanedRows, metaText) => {
+    await set(ref(db, `${DB_PATH}/${area}`), cleanedRows);
+    await set(ref(db, `${DB_PATH}/meta/${area}`), {
+      count: cleanedRows.length,
+      updatedAt: new Date().toISOString(),
+      note: metaText || 'update'
+    });
+  });
+
+  ['pharmacy', 'warehouse'].forEach(area => {
+    onValue(ref(db, `${DB_PATH}/${area}`), snap => {
+      window.applyCloudAreaData(area, snap.val());
+    }, err => {
+      const el = document.getElementById('importStatus');
+      if (el) el.textContent = 'Firebase 讀取權限或連線異常（仍可先匯入本機資料）：' + err.message;
+    });
+  });
+} catch (err) {
+  const el = document.getElementById('importStatus');
+  if (el) el.textContent = 'Firebase 連線初始化失敗（仍可先匯入本機資料）：' + err.message;
+}
 </script>
 </body>
 </html>
